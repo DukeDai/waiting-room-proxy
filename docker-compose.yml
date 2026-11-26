@@ -1,0 +1,68 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: wr-redis
+    command: ["redis-server", "--appendonly", "yes", "--repl-diskless-sync", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  redis-replica:
+    image: redis:7-alpine
+    container_name: wr-redis-replica
+    command: ["redis-server", "--replicaof", "redis", "6379", "--appendonly", "yes"]
+    volumes:
+      - replica-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  sentinel:
+    image: redis:7-alpine
+    container_name: wr-sentinel
+    command: ["redis-server", "/etc/redis/sentinel.conf", "--sentinel"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "26379:26379"
+
+  openresty:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wr-openresty
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      WR_ENABLED: "true"
+      WR_MAX_ACTIVE: "100"
+      WR_ADMIT_RATE: "10"
+      WR_BURST: "20"
+      WR_SESSION_TTL: "300"
+      WR_PROMO_TTL: "60"
+      WR_AVG_SESSION: "300"
+      WR_MAX_QUEUE: "10000"
+      WR_QUEUE_TTL: "1800"
+      WR_FAIL_MODE: "open"
+      WR_REDIS_SENTINEL_MASTER: "wrmaster"
+      WR_REDIS_SENTINEL_HOST: "sentinel"
+      WR_REDIS_SENTINEL_PORT: "26379"
+      WR_KEY_PREFIX: "wr:{wr}"
+      WR_SID_COOKIE: "wr_sid"
+      WR_POLL_MS: "3000"
+      WR_SECURE_COOKIE: "false"
+      WR_BYPASS_HEADER: "x-wr-bypass"
+      WR_BYPASS_SECRET: "change-me"
+      WR_BYPASS_IPS: "127.0.0.1/32,::1/128"
+    ports:
+      - "8080:8080"
+
+volumes:
+  redis-data:
+  replica-data:

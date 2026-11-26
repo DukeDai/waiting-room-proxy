@@ -1,0 +1,22 @@
+token propagation test (edge http://127.0.0.1:8995 -> mock origin 8997)
+  edge stats: {"poll_min_ms":1000,"poll_max_ms":10000,"heartbeat_timeout":30,"key_prefix":"wr:token","queued":0,"beats":0,"promote_batch":500,"admit_rate":10,"burst":20,"session_ttl":300,"issued":0,"tokens":19,"timestamp":1795708005449,"max_active":5,"active":1,"reap_batch":1000,"fail_mode":"open"}
+  redis wr:token sessions=1 queue=0
+
+[T1] admission response carries both cookies
+  [32mPASS[0m http 200                                             200
+  [32mPASS[0m edge set the admission cookie                       
+  [32mPASS[0m origin cookie survived                              
+  [32mPASS[0m token exposed in response                           
+  [32mPASS[0m admitted flag in response                           
+  [32mPASS[0m same-site policy applied                             SameSite=Lax
+
+[T2] the origin receives the token on the next request
+  [32mPASS[0m origin got X-WR-Session                              ebe1b1906d37bd58b2462869c4b0474d
+  [32mPASS[0m origin got both cookies                             
+  [32mPASS[0m origin got the wr cookie                            
+
+[T3] SameSite=None implies Secure
+  [32mPASS[0m SameSite=None present                               
+  [32mPASS[0m Secure added automatically                          
+
+passed: 11   failed: 0

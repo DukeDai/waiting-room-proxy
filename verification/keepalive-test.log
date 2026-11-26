@@ -1,0 +1,11 @@
+keepalive circuit breaker test
+  [32mPASS[0m first report was attempted
+  [32mPASS[0m endpoint is the waiting room heartbeat
+  [32mPASS[0m report is a POST with same-origin credentials
+  [32mPASS[0m stops reporting after the failure limit
+  [32mPASS[0m disables itself with a console note
+  [32mPASS[0m a healthy endpoint is reported once
+  [32mPASS[0m no disable message when healthy
+  [32mPASS[0m a failing status code also trips the breaker
+-------------------------------------------
+passed: 8   failed: 0

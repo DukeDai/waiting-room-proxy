@@ -1,0 +1,122 @@
+waiting-room functional tests  (edge http://127.0.0.1:8995)
+
+[A1] bypass header
+  [32mPASS[0m bypass request -> 200                              200
+  [32mPASS[0m bypass consumes no slot                            0
+  [32mPASS[0m normal request -> 200                              200
+  [32mPASS[0m normal request takes a slot                        1
+
+[A2/A3] capacity gate
+  [32mPASS[0m first visitor admitted                             200
+  [32mPASS[0m second visitor queued (302)                        302
+  [32mPASS[0m redirect goes to waiting room                     
+  [32mPASS[0m one active session                                 1
+  [32mPASS[0m one queued visitor                                 1
+
+[A4] status endpoint
+  [32mPASS[0m state is queued                                    queued
+  [32mPASS[0m position is 1                                      1
+  [32mPASS[0m eta is numeric                                     yes
+  [32mPASS[0m max_active reported                                1
+
+[A5] release promotes the head of the queue
+  [32mPASS[0m release ok                                         True
+  [32mPASS[0m queued visitor is now admitted                     True
+  [32mPASS[0m queue drained                                      0
+
+[A6] FIFO ordering
+  [32mPASS[0m first queued position                              1
+  [32mPASS[0m second queued position                             2
+  [32mPASS[0m third queued position                              3
+
+[A7] admission rate limit
+  [32mPASS[0m first visitor admitted                             200
+  [32mPASS[0m second visitor rate limited                        302
+  [32mPASS[0m second visitor admitted after 1.3s                 200
+
+[A8] concurrency never exceeds max_active
+  [32mPASS[0m admitted <= max_active                             yes
+  [32mPASS[0m active <= max_active                               yes
+  [32mPASS[0m every request answered                             40
+       admitted=5 queued=35 active=5
+
+[A9] lease expiry releases the slot
+  [32mPASS[0m slot taken                                         1
+  [32mPASS[0m slot reclaimed after ttl                           0
+
+[A10] heartbeat renews the lease (only when half of it is left)
+  [32mPASS[0m heartbeat ok                                       True
+  [32mPASS[0m fresh lease not extended                           yes
+  [32mPASS[0m lease pushed forward                               yes
+
+[A11] redis outage
+  [32mPASS[0m fail-open keeps the site up                        200
+  [32mPASS[0m health reports degraded                            503
+  [32mPASS[0m fail-closed returns 503                            503
+
+[A12] no open redirect
+  [32mPASS[0m no protocol-relative redirect                      no
+  [32mPASS[0m relative target kept                               /app/
+  [32mPASS[0m no absolute-url redirect                           no
+
+[A16] adaptive polling interval
+  [32mPASS[0m head of queue polls fast                           1000
+  [32mPASS[0m middle of queue in between                         yes
+  [32mPASS[0m tail of queue polls slow                           10000
+
+[A17] heartbeat keeps the slot, timeout drops it
+  [32mPASS[0m one visitor queued                                 1
+  [32mPASS[0m heartbeat accepted                                 True
+  [32mPASS[0m still queued after hb                              1
+  [32mPASS[0m dropped after hb timeout                           expired
+  [32mPASS[0m queue cleaned up                                   0
+
+[A18] closing the page leaves the queue
+  [32mPASS[0m two visitors queued                                2
+  [32mPASS[0m release accepted                                   True
+  [32mPASS[0m queue shrank by one                                1
+  [32mPASS[0m released visitor is gone                           expired
+
+[A19] seckill capacity (max_active=10000)
+  [32mPASS[0m all 200 visitors admitted                          200
+  [32mPASS[0m nobody queued                                      0
+  [32mPASS[0m active sessions                                    200
+  [32mPASS[0m stats report max_active                            10000
+  [32mPASS[0m stats report promote batch                         500
+
+[A21] a tab that keeps talking keeps its slot
+  [32mPASS[0m one visitor queued                                 1
+  [32mPASS[0m still queued while tab talks                       queued
+  [32mPASS[0m slot kept across 8s                                1
+  [32mPASS[0m dropped once silent                                expired
+  [32mPASS[0m queue cleaned                                      0
+
+[A22] business pages renew the slot; the cookie is only re-issued when the lease moves
+  [32mPASS[0m lease set on admission                             yes
+  [32mPASS[0m business path is gated too                         200
+  [32mPASS[0m no cookie while lease fresh                        no
+  [32mPASS[0m lease untouched for now                            yes
+  [32mPASS[0m cookie re-issued on renewal                        yes
+  [32mPASS[0m lease extended                                     yes
+
+[A23] the keepalive endpoint renews an admitted session
+  [32mPASS[0m fresh lease not extended yet                       yes
+  [32mPASS[0m keepalive reports ok                               True
+  [32mPASS[0m lease extended by keepalive                        yes
+
+[A24] the first hit keeps the original URL
+  [32mPASS[0m root path passes through                           200
+  [32mPASS[0m root path took a slot                              1
+  [32mPASS[0m deep path is queued                                302
+  [32mPASS[0m redirect keeps the path                           
+  [32mPASS[0m redirect keeps the query                          
+  [32mPASS[0m page targets the original url                      /product/123?a=1&b=2
+  [32mPASS[0m status targets the original url                    /product/123?a=1&b=2
+
+[A25] after admission the visitor lands on the page he asked for
+  [32mPASS[0m second visitor queued                              1
+  [32mPASS[0m queued visitor admitted                            True
+  [32mPASS[0m lands on the requested page                        /checkout/42?sku=7
+
+-------------------------------------------
+passed: 77   failed: 0

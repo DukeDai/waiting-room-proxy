@@ -1,0 +1,8 @@
+load test: total=500 conc=50 max_active=20
+  requests   : 500
+  200 admit  : 20
+  302 queue  : 480
+  other      : 0
+  latency ms : p50=0.9 p95=1.2 p99=1.8 max=2.3
+  OK: every request was answered, admissions respected max_active
+  redis      : active=20 queued=480

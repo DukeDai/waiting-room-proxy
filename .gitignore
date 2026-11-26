@@ -1,0 +1,6 @@
+.run/
+*.log
+!verification/*.log
+.DS_Store
+__pycache__/
+waiting-room.zip
